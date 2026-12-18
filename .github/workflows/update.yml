@@ -1,0 +1,33 @@
+name: update
+
+# Once a day, at 00:05 in Honolulu (10:05 UTC), refresh data.json and commit it if it changed.
+on:
+  schedule:
+    - cron: "5 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the contribution calendar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 update.py bushuyeu
+      - name: Commit data.json
+        run: |
+          if git diff --quiet -- data.json; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "data: $(date -u +%Y-%m-%d)"
+          git push
